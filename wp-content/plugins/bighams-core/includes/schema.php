@@ -454,9 +454,9 @@ function bh_breadcrumb_trail() {
 	} elseif ( is_home() ) {
 		$trail[] = array( 'name' => 'News', 'url' => bh_current_url() );
 	} else {
-		return array();
+		$trail = array();
 	}
-	return $trail;
+	return apply_filters( 'bh_breadcrumb_trail', count( $trail ) > 1 ? $trail : array() );
 }
 
 function bh_schema_breadcrumbs() {

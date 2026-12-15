@@ -24,6 +24,7 @@ require_once BH_CORE_DIR . 'includes/post-types.php';
 require_once BH_CORE_DIR . 'includes/meta-boxes.php';
 require_once BH_CORE_DIR . 'includes/data.php';
 require_once BH_CORE_DIR . 'includes/holiday-hours.php';
+require_once BH_CORE_DIR . 'includes/areas.php';
 require_once BH_CORE_DIR . 'includes/schema.php';
 require_once BH_CORE_DIR . 'includes/seo.php';
 require_once BH_CORE_DIR . 'includes/catering-form.php';

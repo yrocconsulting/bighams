@@ -141,6 +141,23 @@ function bh_llms_txt( $full = false ) {
 	}
 	$o[] = '- [Locations](' . get_post_type_archive_link( 'bh_location' ) . ')';
 
+	$areas = function_exists( 'bh_get_areas' ) ? bh_get_areas() : array();
+	if ( $areas ) {
+		$o[] = '';
+		$o[] = '## Neighborhoods & nearby towns';
+		foreach ( $areas as $a ) {
+			$fmt  = fn( $l ) => $name . ' ' . $l['short_name'] . ' (' . $l['full_address'] . ')';
+			$near = '';
+			if ( $a['locations'] ) {
+				$near = 'Closest: ' . $fmt( $a['locations'][0] ) . ( $a['distance'] ? ', ' . $a['distance'] : '' ) . '.';
+				if ( count( $a['locations'] ) > 1 ) {
+					$near .= ' Also nearby: ' . implode( ', ', array_map( $fmt, array_slice( $a['locations'], 1 ) ) ) . '.';
+				}
+			}
+			$o[] = '- [' . $a['headline'] . '](' . $a['permalink'] . '): ' . trim( ( $full ? $a['summary'] . ' ' : '' ) . $near );
+		}
+	}
+
 	if ( $full ) {
 		$o[] = '';
 		$o[] = '## Menu';
