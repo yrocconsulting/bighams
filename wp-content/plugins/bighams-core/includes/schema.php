@@ -240,7 +240,7 @@ function bh_schema_restaurant( $loc ) {
 		'menu'           => home_url( '/menu/' ),
 		'acceptsReservations' => false,
 		'currenciesAccepted'  => 'USD',
-		'openingHoursSpecification' => bh_schema_hours( $loc['hours'] ),
+		'openingHoursSpecification' => array_merge( bh_schema_hours( $loc['hours'] ), bh_schema_holiday_hours() ),
 		'areaServed'     => array( '@type' => 'City', 'name' => $loc['city'] ),
 		'makesOffer'     => array( '@id' => $ids['catering'] ),
 	);

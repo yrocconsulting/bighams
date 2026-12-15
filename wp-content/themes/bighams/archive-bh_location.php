@@ -46,6 +46,7 @@ get_template_part(
 								<div><dt><?php echo esc_html( $row['days'] ); ?></dt><dd><?php echo esc_html( $row['value'] ); ?></dd></div>
 							<?php endforeach; ?>
 						</dl>
+						<?php get_template_part( 'template-parts/holiday-hours', null, array( 'variant' => 'box' ) ); ?>
 						<?php if ( $loc['features'] ) : ?>
 							<ul class="tags"><?php foreach ( $loc['features'] as $f ) : ?><li><?php echo esc_html( $f ); ?></li><?php endforeach; ?></ul>
 						<?php endif; ?>

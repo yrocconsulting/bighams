@@ -864,3 +864,29 @@ body.modal-open { overflow: hidden; }
 	.nav__list a { font-size: 1.2rem; padding: .55rem 0; }
 	.nav__mobile-extra { margin-top: var(--sp-3); gap: .25rem; }
 }
+
+/* Holiday hours (Settings → Holiday Hours) */
+.holiday-band { background: var(--c-paper-2); border-bottom: 1px solid var(--c-paper-3); }
+.holiday-band__inner { display: grid; gap: var(--sp-4); padding-block: var(--sp-6); align-items: center; }
+@media (min-width: 860px) { .holiday-band__inner { grid-template-columns: 1fr 1.2fr; gap: var(--sp-7); } }
+.holiday-band__head { display: flex; gap: var(--sp-3); align-items: flex-start; }
+.holiday-band__head > .icon { width: 2.4rem; height: 2.4rem; flex: none; color: var(--c-maroon); margin-top: .2rem; }
+.holiday-band__title { font-size: clamp(1.8rem, 4vw, 2.4rem); margin: 0 0 .2rem; color: var(--c-maroon); }
+.holiday-band__head p { margin: 0; color: var(--c-ink-2); }
+.holiday-hours__list { margin: 0; }
+.holiday-hours__list dt span { font-weight: 400; color: var(--c-muted); margin-left: .35em; }
+.holiday-hours__list .is-closed dd { color: var(--c-bad); font-weight: 700; }
+.holiday-band .holiday-hours__list { font-size: 1.05rem; gap: .1rem; }
+.holiday-band .holiday-hours__list > div { padding-block: .45rem; border-color: rgb(0 0 0 / .14); }
+.holiday-hours--box { background: #fff8ec; border: 1px solid var(--c-paper-3); border-left: 4px solid var(--c-maroon); border-radius: var(--radius); padding: .8rem 1rem; margin: .5rem 0 1rem; max-width: 420px; }
+.holiday-hours__title { margin: 0 0 .2rem; font-weight: 700; color: var(--c-maroon); display: flex; align-items: center; gap: .4em; }
+.holiday-hours__title .icon { width: 1.1em; height: 1.1em; }
+.holiday-hours--box .holiday-hours__list { margin: .3rem 0; }
+.holiday-hours__fine { margin: 0; font-size: var(--fs-xs, .8rem); color: var(--c-muted); }
+.holiday-hours--footer { max-width: 260px; margin: .25rem 0 .75rem; }
+.holiday-hours--footer .holiday-hours__title { color: var(--c-brass); font-size: var(--fs-sm); }
+.site-footer .holiday-hours__list dt span { color: #a89a8c; }
+.site-footer .holiday-hours__list .is-closed dd { color: #f0a08f; }
+.holiday-line strong { color: var(--c-maroon); }
+.holiday-hours--footer dt span { display: block; margin: 0; font-size: .8em; }
+.holiday-hours__list dd { white-space: nowrap; }

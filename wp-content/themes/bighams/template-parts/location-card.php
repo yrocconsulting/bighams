@@ -23,6 +23,7 @@ $tag = $args['heading'] ?? 'h3';
 		<ul class="loc-card__meta">
 			<li><?php echo bht_icon( 'pin' ); // phpcs:ignore ?><span><?php echo esc_html( $loc['full_address'] ); ?></span></li>
 			<li><?php echo bht_icon( 'clock' ); // phpcs:ignore ?><span><?php esc_html_e( 'Today:', 'bighams' ); ?> <?php echo esc_html( $loc['status']['today'] ); ?></span></li>
+			<?php get_template_part( 'template-parts/holiday-hours', null, array( 'variant' => 'line' ) ); ?>
 			<li><?php echo bht_icon( 'phone' ); // phpcs:ignore ?><a href="tel:<?php echo esc_attr( $loc['phone_e164'] ); ?>"><?php echo esc_html( $loc['phone'] ); ?></a></li>
 		</ul>
 		<?php if ( $loc['features'] ) : ?>

@@ -112,7 +112,7 @@ add_filter( 'body_class', function ( $classes ) {
 	if ( is_page_template( 'page-menu.php' ) || is_page( 'menu' ) ) {
 		$classes[] = 'bh-menu-page';
 	}
-	if ( bht_setting( 'announcement' ) ) {
+	if ( bht_setting( 'announcement' ) || bht_holidays() ) {
 		$classes[] = 'has-announcement';
 	}
 	return $classes;

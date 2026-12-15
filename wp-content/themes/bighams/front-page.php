@@ -49,6 +49,8 @@ $hero_id   = (int) get_theme_mod( 'bh_hero_image' );
 	<div class="torn torn--bottom" aria-hidden="true"></div>
 </section>
 
+<?php get_template_part( 'template-parts/holiday-hours', null, array( 'variant' => 'banner' ) ); ?>
+
 <section class="section section--paper story" aria-labelledby="story-title">
 	<div class="container story__grid">
 		<div class="story__copy">

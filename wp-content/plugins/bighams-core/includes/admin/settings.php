@@ -68,6 +68,9 @@ function bh_settings_sections() {
 			'announcement'     => 'Announcement bar text (leave blank to hide)',
 			'announcement_url' => array( 'Announcement link', 'url' ),
 		),
+		'Holiday Hours' => array(
+			'holiday_hours' => array( 'Holiday hours for all locations, one day per line: YYYY-MM-DD | Holiday name | 10:00-15:00 (24-hour) or Closed. Shown in the site banner, location pages, footer, FAQ and Google schema starting 30 days before. Past dates are ignored.', 'textarea' ),
+		),
 		'Analytics' => array(
 			'ga4_id' => 'Google Analytics 4 Measurement ID (G-XXXXXXX) — optional',
 			'meta_pixel_id' => 'Meta (Facebook/Instagram) Pixel ID — fires on the live site only, not for logged-in staff',

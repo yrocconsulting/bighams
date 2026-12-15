@@ -122,6 +122,9 @@ function bh_llms_txt( $full = false ) {
 		$hours = implode( '; ', array_map( fn( $r ) => $r['days'] . ' ' . $r['value'], $l['hours_rows'] ) );
 		$o[]   = sprintf( '- [%s – %s](%s): %s%s. Phone %s. Hours: %s.%s%s', $name, $l['short_name'], $l['permalink'], $l['full_address'], $l['cross_street'] ? ' (' . $l['cross_street'] . ')' : '', $l['phone'], $hours, $l['happy_hour'] ? ' Happy hour: ' . $l['happy_hour'] . '.' : '', $l['order_url'] ? ' Order online: ' . $l['order_url'] : '' );
 	}
+	if ( bh_holiday_hours() ) {
+		$o[] = '- Holiday hours (all locations): ' . bh_holiday_summary( bh_holiday_hours() ) . '. Regular hours every other day.';
+	}
 	$o[] = '';
 	$o[] = '## Catering';
 	$o[] = '- [Catering packages and inquiry form](' . home_url( '/catering/' ) . '): orders need 24 hours notice; 200+ guests need 7 days notice. Pickup, delivery (fee) or catered-and-served.';

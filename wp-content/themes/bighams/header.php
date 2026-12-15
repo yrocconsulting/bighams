@@ -6,6 +6,10 @@
 defined( 'ABSPATH' ) || exit;
 $announcement = bht_setting( 'announcement' );
 $announce_url = bht_setting( 'announcement_url' );
+if ( ! $announcement && bht_holidays() && function_exists( 'bh_holiday_summary' ) ) {
+	$announcement = __( 'Holiday hours:', 'bighams' ) . ' ' . bh_holiday_summary( null, true );
+	$announce_url = home_url( '/locations/' );
+}
 ?><!doctype html>
 <html <?php language_attributes(); ?>>
 <head>

@@ -135,6 +135,13 @@ function bh_open_status( $hours ) {
 	$key   = strtolower( $now->format( 'D' ) );
 	$today = $hours[ $key ] ?? array();
 	$hm    = $now->format( 'H:i' );
+	$hol   = function_exists( 'bh_holiday_today' ) ? bh_holiday_today() : null;
+	if ( $hol ) {
+		$today = $hol['closed'] ? array( 'closed' => '1' ) : array( 'open' => $hol['open'], 'close' => $hol['close'] );
+		if ( $hol['closed'] ) {
+			return array( 'open' => false, 'label' => 'Closed today · ' . $hol['label'], 'today' => 'Closed (' . $hol['label'] . ')' );
+		}
+	}
 	if ( empty( $today ) || ! empty( $today['closed'] ) || empty( $today['open'] ) ) {
 		return array( 'open' => false, 'label' => 'Closed today', 'today' => 'Closed' );
 	}
@@ -344,7 +351,7 @@ function bh_get_faqs( $topic = '' ) {
 	if ( $topic ) {
 		$args['tax_query'] = array( array( 'taxonomy' => 'bh_faq_topic', 'field' => 'slug', 'terms' => (array) $topic ) ); // phpcs:ignore
 	}
-	return array_map(
+	$faqs = array_map(
 		fn( $p ) => array(
 			'id'       => $p->ID,
 			'question' => bh_title( $p ),
@@ -353,6 +360,7 @@ function bh_get_faqs( $topic = '' ) {
 		),
 		get_posts( $args )
 	);
+	return apply_filters( 'bh_faqs', $faqs );
 }
 
 /**

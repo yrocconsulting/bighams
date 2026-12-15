@@ -60,6 +60,7 @@ while ( have_posts() ) :
 				<p><a href="tel:<?php echo esc_attr( $loc['phone_e164'] ); ?>"><?php echo esc_html( $loc['phone'] ); ?></a></p>
 
 				<h3><?php esc_html_e( 'Hours', 'bighams' ); ?></h3>
+				<?php get_template_part( 'template-parts/holiday-hours', null, array( 'variant' => 'box' ) ); ?>
 				<table class="hours-table">
 					<caption class="screen-reader-text"><?php printf( esc_html__( 'Opening hours for %s', 'bighams' ), esc_html( $loc['title'] ) ); ?></caption>
 					<tbody>

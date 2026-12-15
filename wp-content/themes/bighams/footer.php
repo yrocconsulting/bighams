@@ -50,6 +50,7 @@ $phone     = bht_setting( 'phone' );
 							<div><dt><?php echo esc_html( $row['days'] ); ?></dt><dd><?php echo esc_html( $row['value'] ); ?></dd></div>
 						<?php endforeach; ?>
 					</dl>
+					<?php get_template_part( 'template-parts/holiday-hours', null, array( 'variant' => 'footer' ) ); ?>
 					<a class="footer-loc__dir" href="<?php echo esc_url( $loc['directions_url'] ); ?>" target="_blank" rel="noopener"<?php echo bht_track( 'directions', $loc['id'] ); // phpcs:ignore ?>><?php esc_html_e( 'Get directions', 'bighams' ); ?></a>
 				</div>
 			<?php endforeach; ?>

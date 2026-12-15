@@ -55,6 +55,13 @@ function bht_packages() {
 	return function_exists( 'bh_get_packages' ) ? (array) bh_get_packages() : array();
 }
 
+/**
+ * Upcoming holiday hours to announce (empty outside the lead window).
+ */
+function bht_holidays() {
+	return function_exists( 'bh_holiday_notice' ) ? (array) bh_holiday_notice() : array();
+}
+
 function bht_faqs( $topic = '' ) {
 	return function_exists( 'bh_get_faqs' ) ? (array) bh_get_faqs( $topic ) : array();
 }
