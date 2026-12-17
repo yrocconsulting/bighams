@@ -243,7 +243,7 @@ function bh_seed_menu() {
 			array( 'Vanilla Ice Cream', 'Add a scoop to make any cobbler even sweeter.', 'Scoop | 3.00' ),
 		) ),
 		array( 'Daily Specials', 'specials', 10, '', '', array(
-			array( 'Sunday Chicken Plate', 'Smoked half chicken served on the bone with your choice of 3 basic sides. A Sunday-only favorite.', 'Plate | 13.95', array( 'badges' => 'Sunday Only' ) ),
+			array( 'Smoked Chicken Plate', 'Smoked chicken with your choice of 2 sides and a drink. A Sunday-only favorite.', 'Plate | 15.95', array( 'badges' => 'Sunday Only' ) ),
 			array( 'Little Sandwich Special', 'Any little sandwich with a bag of our signature twisty \'tater chips.', '9.95' ),
 			array( 'Big Sandwich Special', 'Any big sandwich with a bag of our signature twisty \'tater chips.', '15.95' ),
 		) ),
@@ -419,7 +419,7 @@ function bh_seed_faqs() {
 		),
 		'menu' => array(
 			array( 'How many ribs are in a pound?', 'A pound of our St. Louis style pork ribs is about half a rack, or 5 to 7 ribs.' ),
-			array( 'Do you have any Sunday specials?', 'Yes — the smoked half chicken plate with three sides is a Sunday-only special for $13.95.' ),
+			array( 'Do you have any Sunday specials?', 'Yes — the Smoked Chicken Plate, served with two sides and a drink, is a Sunday-only special for $15.95.' ),
 		),
 		'locations' => array(
 			array( 'Which Bigham\'s location is closest to Texas Tech?', 'Our 19th Street & Quaker location at 4302 19th St is the closest to the Texas Tech campus.' ),

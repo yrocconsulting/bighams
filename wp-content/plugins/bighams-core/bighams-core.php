@@ -81,6 +81,22 @@ add_action( 'init', function () {
 }, 1 );
 
 /**
+ * Sunday special FAQ: Smoked Chicken Plate, two sides and a drink, $15.95.
+ */
+add_action( 'init', function () {
+	if ( get_option( 'bh_migr_sunday_faq_v2' ) ) {
+		return;
+	}
+	$faq = get_posts( array( 'post_type' => 'bh_faq', 'post_status' => 'any', 'posts_per_page' => 20, 's' => 'Sunday special' ) );
+	foreach ( $faq as $p ) {
+		if ( false !== stripos( $p->post_title, 'sunday special' ) ) {
+			wp_update_post( array( 'ID' => $p->ID, 'post_content' => 'Yes — the Smoked Chicken Plate, served with two sides and a drink, is a Sunday-only special for $15.95.' ) );
+		}
+	}
+	update_option( 'bh_migr_sunday_faq_v2', 1, false );
+}, 20 );
+
+/**
  * Add the categorical-menu combine rules to sites that already saved Settings.
  */
 add_action( 'init', function () {
