@@ -81,6 +81,21 @@ add_action( 'init', function () {
 }, 1 );
 
 /**
+ * Holiday hours: closed New Year's Day 2027 (for sites that saved Settings).
+ */
+add_action( 'init', function () {
+	if ( get_option( 'bh_migr_nyd_2027' ) ) {
+		return;
+	}
+	$opts = get_option( 'bighams_settings' );
+	if ( is_array( $opts ) && isset( $opts['holiday_hours'] ) && false === strpos( $opts['holiday_hours'], '2027-01-01' ) ) {
+		$opts['holiday_hours'] = trim( $opts['holiday_hours'] . "\n2027-01-01 | New Year's Day | Closed" );
+		update_option( 'bighams_settings', $opts );
+	}
+	update_option( 'bh_migr_nyd_2027', 1, false );
+}, 1 );
+
+/**
  * Sunday special FAQ: Smoked Chicken Plate, two sides and a drink, $15.95.
  */
 add_action( 'init', function () {

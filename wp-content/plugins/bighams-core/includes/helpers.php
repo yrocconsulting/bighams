@@ -52,7 +52,7 @@ function bh_default_settings() {
 		'rating_count'     => '',
 		'announcement'     => '',
 		'announcement_url' => '',
-		'holiday_hours'    => "2026-12-24 | Christmas Eve | 10:00-15:00\n2026-12-25 | Christmas Day | Closed\n2026-12-31 | New Year's Eve | 11:00-20:00",
+		'holiday_hours'    => "2026-12-24 | Christmas Eve | 10:00-15:00\n2026-12-25 | Christmas Day | Closed\n2026-12-31 | New Year's Eve | 11:00-20:00\n2027-01-01 | New Year's Day | Closed",
 		'lead_webhook_url' => '',
 		'production_domain' => 'bighamsbbq.com',
 		'ga4_id'           => '',
