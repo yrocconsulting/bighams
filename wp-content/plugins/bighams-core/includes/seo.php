@@ -349,6 +349,11 @@ add_action( 'wp_head', function () {
 	}
 }, 2 );
 
+/* Google Search Console ownership verification. */
+add_action( 'wp_head', function () {
+	echo "<meta name=\"google-site-verification\" content=\"sC7PC88n6JQ9OzZLXPWu9E3poGa8rDjdm9Cbm95jZ1A\" />\n";
+}, 1 );
+
 /* LLM discovery link. */
 add_action( 'wp_head', function () {
 	printf( "<link rel=\"alternate\" type=\"text/plain\" title=\"LLM summary\" href=\"%s\">\n", esc_url( home_url( '/llms.txt' ) ) );
