@@ -96,6 +96,31 @@ add_action( 'init', function () {
 }, 1 );
 
 /**
+ * Trash WordPress's default "Hello world!" post (only if it is still the
+ * untouched sample), so it drops out of the sitemap and search.
+ */
+add_action( 'init', function () {
+	if ( get_option( 'bh_migr_hello_world' ) ) {
+		return;
+	}
+	$p = get_page_by_path( 'hello-world', OBJECT, 'post' );
+	if ( $p && 'publish' === $p->post_status && false !== strpos( $p->post_content, 'Welcome to WordPress' ) ) {
+		wp_trash_post( $p->ID );
+	}
+	update_option( 'bh_migr_hello_world', 1, false );
+}, 20 );
+
+/**
+ * Keep empty blog listings (News, category/tag archives) out of search.
+ */
+add_filter( 'wp_robots', function ( $robots ) {
+	if ( ( is_home() || is_category() || is_tag() || is_date() || is_author() ) && ! have_posts() ) {
+		$robots['noindex'] = true;
+	}
+	return $robots;
+} );
+
+/**
  * Sunday special FAQ: Smoked Chicken Plate, two sides and a drink, $15.95.
  */
 add_action( 'init', function () {
