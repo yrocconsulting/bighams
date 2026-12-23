@@ -8,6 +8,8 @@
  *  4. Catering pipeline (website leads → booked revenue)
  *  5. Website conversions (order / call / directions clicks per location)
  *  6. Menu price mismatches + AI-search readiness checklist
+ *  7. Day by day: any single day (?day=Y-m-d) vs the same weekday last week,
+ *     plus a daily table with "What we did" notes to line efforts up with results
  *
  * Charts are dependency-free inline SVG with native tooltips + table fallbacks.
  */
@@ -38,6 +40,62 @@ function bh_dash_period() {
 	return in_array( $days, array( 7, 30, 90, 365 ), true ) ? $days : 30;
 }
 
+/**
+ * Single day being viewed (?day=Y-m-d), or '' for a date range.
+ */
+function bh_dash_day() {
+	$d = isset( $_GET['day'] ) ? sanitize_text_field( wp_unslash( $_GET['day'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d ) ) {
+		return '';
+	}
+	$dt = DateTimeImmutable::createFromFormat( '!Y-m-d', $d, wp_timezone() );
+	if ( ! $dt || $dt->format( 'Y-m-d' ) !== $d ) {
+		return '';
+	}
+	$today = bh_now()->format( 'Y-m-d' );
+	return $d > $today ? $today : $d;
+}
+
+function bh_dash_day_url( $day ) {
+	return add_query_arg( 'day', $day, admin_url( 'admin.php?page=bighams' ) );
+}
+
+/** Noon on a Y-m-d day in the site's timezone (safe for wp_date labels). */
+function bh_day_ts( $day ) {
+	return ( new DateTimeImmutable( substr( (string) $day, 0, 10 ) . ' 12:00:00', wp_timezone() ) )->getTimestamp();
+}
+
+function bh_day_shift( $day, $n ) {
+	return ( new DateTimeImmutable( $day, wp_timezone() ) )->modify( ( $n >= 0 ? '+' : '' ) . $n . ' days' )->format( 'Y-m-d' );
+}
+
+/* Day notes: what was done that day (posts, press, promos), shown beside the numbers. */
+function bh_day_notes() {
+	$n = get_option( 'bh_day_notes', array() );
+	return is_array( $n ) ? $n : array();
+}
+
+add_action( 'admin_post_bh_day_note', function () {
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		wp_die( 'Not allowed.' );
+	}
+	check_admin_referer( 'bh_day_note' );
+	$day = isset( $_POST['day'] ) ? sanitize_text_field( wp_unslash( $_POST['day'] ) ) : '';
+	if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $day ) ) {
+		$notes = bh_day_notes();
+		$text  = isset( $_POST['note'] ) ? sanitize_textarea_field( wp_unslash( $_POST['note'] ) ) : '';
+		if ( '' === trim( $text ) ) {
+			unset( $notes[ $day ] );
+		} else {
+			$notes[ $day ] = $text;
+		}
+		ksort( $notes );
+		update_option( 'bh_day_notes', $notes, false );
+	}
+	wp_safe_redirect( add_query_arg( 'saved', 1, bh_dash_day_url( $day ) ) );
+	exit;
+} );
+
 function bh_delta_html( $now, $prev ) {
 	if ( ! $prev ) {
 		return '<span class="bh-delta bh-delta--na">no prior data</span>';
@@ -45,15 +103,23 @@ function bh_delta_html( $now, $prev ) {
 	$pct = ( $now - $prev ) / $prev * 100;
 	$cls = $pct >= 0 ? 'up' : 'down';
 	$arr = $pct >= 0 ? '▲' : '▼';
-	return sprintf( '<span class="bh-delta bh-delta--%s">%s %s%% vs prior</span>', $cls, $arr, number_format( abs( $pct ), 1 ) );
+	return sprintf( '<span class="bh-delta bh-delta--%s">%s %s%% %s</span>', $cls, $arr, number_format( abs( $pct ), 1 ), esc_html( $GLOBALS['bh_delta_vs'] ?? 'vs prior' ) );
 }
 
 function bh_render_dashboard_page() {
 	$days      = bh_dash_period();
-	$to        = bh_now()->format( 'Y-m-d' );
-	$from      = bh_now()->modify( '-' . ( $days - 1 ) . ' days' )->format( 'Y-m-d' );
-	$prev_to   = bh_now()->modify( "-$days days" )->format( 'Y-m-d' );
-	$prev_from = bh_now()->modify( '-' . ( 2 * $days - 1 ) . ' days' )->format( 'Y-m-d' );
+	$day       = bh_dash_day();
+	$today     = bh_now()->format( 'Y-m-d' );
+	if ( $day ) {
+		$from = $to = $day;
+		$prev_from = $prev_to = bh_day_shift( $day, -7 );
+		$GLOBALS['bh_delta_vs'] = 'vs last ' . wp_date( 'l', bh_day_ts( $day ) );
+	} else {
+		$to        = $today;
+		$from      = bh_now()->modify( '-' . ( $days - 1 ) . ' days' )->format( 'Y-m-d' );
+		$prev_to   = bh_now()->modify( "-$days days" )->format( 'Y-m-d' );
+		$prev_from = bh_now()->modify( '-' . ( 2 * $days - 1 ) . ' days' )->format( 'Y-m-d' );
+	}
 	$locs      = bh_get_locations();
 	$colors    = bh_location_colors();
 	$has_toast = bh_toast_has_data();
@@ -63,13 +129,33 @@ function bh_render_dashboard_page() {
 			<h1>Bigham's Dashboard</h1>
 			<nav class="bh-range" aria-label="Date range">
 				<?php foreach ( array( 7 => '7 days', 30 => '30 days', 90 => '90 days', 365 => '12 months' ) as $d => $label ) : ?>
-					<a class="<?php echo $d === $days ? 'is-active' : ''; ?>" href="<?php echo esc_url( add_query_arg( 'days', $d, admin_url( 'admin.php?page=bighams' ) ) ); ?>"><?php echo esc_html( $label ); ?></a>
+					<a class="<?php echo ( ! $day && $d === $days ) ? 'is-active' : ''; ?>" href="<?php echo esc_url( add_query_arg( 'days', $d, admin_url( 'admin.php?page=bighams' ) ) ); ?>"><?php echo esc_html( $label ); ?></a>
 				<?php endforeach; ?>
 			</nav>
+			<form class="bh-daypick" method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
+				<input type="hidden" name="page" value="bighams">
+				<?php if ( $day ) : ?>
+					<a class="bh-daypick__step" href="<?php echo esc_url( bh_dash_day_url( bh_day_shift( $day, -1 ) ) ); ?>" aria-label="Previous day">‹</a>
+				<?php endif; ?>
+				<label class="screen-reader-text" for="bh-day">Pick a day</label>
+				<input type="date" id="bh-day" name="day" value="<?php echo esc_attr( $day ); ?>" max="<?php echo esc_attr( $today ); ?>" onchange="this.form.submit()">
+				<?php if ( $day && $day < $today ) : ?>
+					<a class="bh-daypick__step" href="<?php echo esc_url( bh_dash_day_url( bh_day_shift( $day, 1 ) ) ); ?>" aria-label="Next day">›</a>
+				<?php endif; ?>
+				<button type="submit" class="button">View day</button>
+			</form>
 		</div>
-		<p class="bh-sub"><?php echo esc_html( wp_date( 'M j, Y', strtotime( $from ) ) . ' – ' . wp_date( 'M j, Y', strtotime( $to ) ) ); ?></p>
+		<?php if ( $day ) : ?>
+			<p class="bh-sub"><strong><?php echo esc_html( wp_date( 'l, M j, Y', bh_day_ts( $day ) ) ); ?></strong><?php echo $day === $today ? ' (today, so far)' : ''; ?> · compared with <?php echo esc_html( wp_date( 'l, M j', bh_day_ts( $prev_from ) ) ); ?> · <a href="<?php echo esc_url( add_query_arg( 'days', $days, admin_url( 'admin.php?page=bighams' ) ) ); ?>">Back to all days</a></p>
+			<?php bh_dash_day_note_card( $day ); ?>
+		<?php else : ?>
+			<p class="bh-sub"><?php echo esc_html( wp_date( 'M j, Y', bh_day_ts( $from ) ) . ' – ' . wp_date( 'M j, Y', bh_day_ts( $to ) ) ); ?> · Pick a day above, or click a date or bar below, to see one day.</p>
+		<?php endif; ?>
 
-		<?php bh_dash_sales( $has_toast, $from, $to, $prev_from, $prev_to, $locs, $colors, $days ); ?>
+		<?php if ( ! $day ) : ?>
+			<?php bh_dash_daily_table( $from, $to, $has_toast ); ?>
+		<?php endif; ?>
+		<?php bh_dash_sales( $has_toast, $from, $to, $prev_from, $prev_to, $locs, $colors, $days, $day ); ?>
 		<?php bh_dash_catering( $from, $to, $prev_from, $prev_to ); ?>
 		<?php bh_dash_web( $from, $to, $prev_from, $prev_to, $locs ); ?>
 		<?php bh_dash_health( $locs ); ?>
@@ -79,7 +165,7 @@ function bh_render_dashboard_page() {
 
 /* ---------------------------------------------------------------- Sales */
 
-function bh_dash_sales( $has_toast, $from, $to, $prev_from, $prev_to, $locs, $colors, $days ) {
+function bh_dash_sales( $has_toast, $from, $to, $prev_from, $prev_to, $locs, $colors, $days, $day = '' ) {
 	echo '<h2 class="bh-h2">Sales <small>from Toast POS</small></h2>';
 	if ( ! $has_toast ) {
 		echo '<div class="bh-card bh-card--setup"><h3>Connect Toast to see sales here</h3><ol>';
@@ -120,11 +206,17 @@ function bh_dash_sales( $has_toast, $from, $to, $prev_from, $prev_to, $locs, $co
 	}
 	echo '</tbody></table></div>';
 
-	// Daily stacked bars.
-	$series_days = min( $days, 90 );
-	echo '<div class="bh-card"><h3>Daily net sales <small>last ' . (int) $series_days . ' days</small></h3>';
-	bh_svg_stacked_bars( bh_toast_daily_series( $series_days ), $locs, $colors );
-	echo '</div></div>';
+	if ( $day ) {
+		echo '<div class="bh-card"><h3>Orders by hour <small>all locations</small></h3>';
+		bh_dash_hourly_day( $day, $prev_from );
+		echo '</div></div>';
+	} else {
+		// Daily stacked bars.
+		$series_days = min( $days, 90 );
+		echo '<div class="bh-card"><h3>Daily net sales <small>last ' . (int) $series_days . ' days · click a bar for that day</small></h3>';
+		bh_svg_stacked_bars( bh_toast_daily_series( $series_days ), $locs, $colors );
+		echo '</div></div>';
+	}
 
 	echo '<div class="bh-grid bh-grid--3">';
 	// Top items.
@@ -205,14 +297,14 @@ function bh_svg_stacked_bars( $series, $locs, $colors ) {
 			printf(
 				'<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%d" fill="%s"><title>%s — %s: %s</title></rect>',
 				$x, $y + ( $top ? 0 : 2 ), $bw, $seg_h, $top && $bw > 6 ? 2 : 0, esc_attr( $colors[ $l['id'] ] ?? 'var(--bh-s1)' ),
-				esc_html( wp_date( 'D M j', strtotime( $day ) ) ), esc_html( $l['short_name'] ), esc_html( bh_money( $v ) )
+				esc_html( wp_date( 'D M j', bh_day_ts( $day ) ) ), esc_html( $l['short_name'] ), esc_html( bh_money( $v ) )
 			);
 			$k++;
 		}
 		// Invisible full-height hit target with total.
-		printf( '<rect x="%.1f" y="0" width="%.1f" height="%d" fill="transparent"><title>%s total: %s</title></rect>', $x, $bw, $h - $pad_b, esc_html( wp_date( 'D M j', strtotime( $day ) ) ), esc_html( bh_money( array_sum( $by_loc ) ) ) );
+		printf( '<a href="%s"><rect x="%.1f" y="0" width="%.1f" height="%d" fill="transparent" class="bh-hit"><title>%s total: %s (click for that day)</title></rect></a>', esc_url( bh_dash_day_url( $day ) ), $x, $bw, $h - $pad_b, esc_html( wp_date( 'D M j', bh_day_ts( $day ) ) ), esc_html( bh_money( array_sum( $by_loc ) ) ) );
 		if ( 0 === $i || $i === $n - 1 || ( $n > 14 && 0 === $i % 7 && $i < $n - 4 ) ) {
-			printf( '<text x="%.1f" y="%d" class="bh-axis" text-anchor="middle">%s</text>', $x + $bw / 2, $h - 6, esc_html( wp_date( 'M j', strtotime( $day ) ) ) );
+			printf( '<text x="%.1f" y="%d" class="bh-axis" text-anchor="middle">%s</text>', $x + $bw / 2, $h - 6, esc_html( wp_date( 'M j', bh_day_ts( $day ) ) ) );
 		}
 		$i++;
 	}
@@ -350,7 +442,7 @@ function bh_dash_catering( $from, $to, $prev_from, $prev_to ) {
 			$s = get_post_meta( $u->ID, '_bh_status', true ) ?: 'new';
 			printf(
 				'<tr><td>%s</td><td><a href="%s">%s</a></td><td class="num">%d</td><td>%s</td><td><span class="bh-pill bh-pill--%s">%s</span></td></tr>',
-				esc_html( wp_date( 'D M j', strtotime( get_post_meta( $u->ID, '_bh_event_date', true ) ) ) ),
+				esc_html( wp_date( 'D M j', bh_day_ts( get_post_meta( $u->ID, '_bh_event_date', true ) ) ) ),
 				esc_url( get_edit_post_link( $u->ID ) ),
 				esc_html( get_post_meta( $u->ID, '_bh_name', true ) ),
 				(int) get_post_meta( $u->ID, '_bh_guests', true ),
@@ -452,8 +544,8 @@ function bh_dash_catering_toast( $from, $to, $prev_from, $prev_to ) {
 		foreach ( $up as $r ) {
 			printf(
 				'<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td class="num">%s</td><td class="num">%s</td></tr>',
-				esc_html( wp_date( 'D M j', strtotime( $r['day'] ) ) ),
-				esc_html( $r['promised_at'] ? wp_date( 'g:ia', strtotime( $r['promised_at'] ) ) : '—' ),
+				esc_html( wp_date( 'D M j', bh_day_ts( $r['day'] ) ) ),
+				esc_html( $r['promised_at'] ? wp_date( 'g:ia', bh_day_ts( $r['promised_at'] ) ) : '—' ),
 				esc_html( $locs[ (int) $r['location_id'] ] ?? '' ),
 				esc_html( $r['service'] ),
 				esc_html( number_format( (int) $r['guests'] ) ),
@@ -476,6 +568,129 @@ function bh_dash_catering_toast( $from, $to, $prev_from, $prev_to ) {
 		esc_html( number_format( $w['catering_order'] ) ),
 		wp_kses_post( bh_delta_html( $w['catering_order'], $wp['catering_order'] ) )
 	);
+}
+
+/* ------------------------------------------------------------ Day views */
+
+/**
+ * Notes card on the single-day view.
+ */
+function bh_dash_day_note_card( $day ) {
+	$note = bh_day_notes()[ $day ] ?? '';
+	echo '<form class="bh-card bh-daynote" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+	echo '<h3>What we did this day <small>GBP posts, press, promos, specials, events. Shows in the day-by-day table.</small></h3>';
+	wp_nonce_field( 'bh_day_note' );
+	echo '<input type="hidden" name="action" value="bh_day_note"><input type="hidden" name="day" value="' . esc_attr( $day ) . '">';
+	echo '<textarea name="note" rows="2" class="large-text" placeholder="e.g. GBP post: Christmas catering · Press release went out">' . esc_textarea( $note ) . '</textarea>';
+	echo '<p><button type="submit" class="button button-primary">Save note</button>';
+	if ( isset( $_GET['saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		echo ' <span class="bh-delta--up">Saved.</span>';
+	}
+	echo '</p></form>';
+}
+
+/**
+ * Orders by hour for one day, beside the same weekday last week.
+ */
+function bh_dash_hourly_day( $day, $cmp ) {
+	global $wpdb;
+	$t   = bh_toast_tables();
+	$get = function ( $d ) use ( $wpdb, $t ) {
+		return $wpdb->get_results( $wpdb->prepare( "SELECT hour, SUM(orders) orders, SUM(sales) sales FROM {$t['hourly']} WHERE day = %s GROUP BY hour", $d ), OBJECT_K ); // phpcs:ignore
+	};
+	$now  = $get( $day );
+	$prev = $get( $cmp );
+	if ( ! $now && ! $prev ) {
+		echo '<p class="bh-muted">No hourly data for this day yet.</p>';
+		return;
+	}
+	$hours = array_unique( array_merge( range( 10, 21 ), array_map( 'intval', array_keys( $now ) ), array_map( 'intval', array_keys( $prev ) ) ) );
+	sort( $hours );
+	$max = 1;
+	foreach ( $now as $r ) {
+		$max = max( $max, (int) $r->orders );
+	}
+	echo '<table class="bh-table"><thead><tr><th>Hour</th><th class="num">Orders</th><th class="num">Sales</th><th class="num">Last ' . esc_html( wp_date( 'D', bh_day_ts( $cmp ) ) ) . '</th></tr></thead><tbody>';
+	foreach ( $hours as $h ) {
+		$o = isset( $now[ $h ] ) ? (int) $now[ $h ]->orders : 0;
+		$p = isset( $prev[ $h ] ) ? (int) $prev[ $h ]->orders : 0;
+		if ( ! $o && ! $p && ( $h < 10 || $h > 21 ) ) {
+			continue;
+		}
+		printf(
+			'<tr><td>%s<span class="bh-inline-bar" style="width:%s%%"></span></td><td class="num">%s</td><td class="num">%s</td><td class="num bh-muted">%s</td></tr>',
+			esc_html( bh_fmt_time( sprintf( '%02d:00', $h ) ) ),
+			esc_attr( round( 100 * $o / $max ) ),
+			esc_html( number_format( $o ) ),
+			esc_html( isset( $now[ $h ] ) ? bh_money( $now[ $h ]->sales ) : '—' ),
+			esc_html( number_format( $p ) )
+		);
+	}
+	echo '</tbody></table>';
+}
+
+/**
+ * Day-by-day table for the selected range (newest first): sales, orders,
+ * website actions and notes, with each day vs the same weekday a week earlier.
+ */
+function bh_dash_daily_table( $from, $to, $has_toast ) {
+	global $wpdb;
+	$cap   = 90;
+	$start = max( $from, bh_day_shift( $to, -( $cap - 1 ) ) );
+	$look  = bh_day_shift( $start, -7 );
+	$sales = array();
+	if ( $has_toast ) {
+		$t = bh_toast_tables();
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT day, SUM(net_sales) net_sales, SUM(orders) orders, SUM(online_orders) online_orders, SUM(catering_sales) catering_sales FROM {$t['daily']} WHERE day BETWEEN %s AND %s GROUP BY day", $look, $to ), ARRAY_A ) as $r ) { // phpcs:ignore
+			$sales[ $r['day'] ] = $r;
+		}
+	}
+	$web = array();
+	foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT day, event, SUM(hits) n FROM ' . bh_tracking_table() . ' WHERE day BETWEEN %s AND %s GROUP BY day, event', $start, $to ), ARRAY_A ) as $r ) { // phpcs:ignore
+		$web[ $r['day'] ][ $r['event'] ] = (int) $r['n'];
+	}
+	$notes = bh_day_notes();
+
+	echo '<h2 class="bh-h2">Day by day <small>each day vs the same weekday the week before · click a date for the full day</small></h2>';
+	echo '<div class="bh-card bh-card--scroll"><table class="bh-table bh-daily"><thead><tr><th>Day</th>';
+	if ( $has_toast ) {
+		echo '<th class="num">Net sales</th><th class="num">vs last wk</th><th class="num">Orders</th><th class="num">Avg ticket</th><th class="num">Online</th><th class="num">Catering</th>';
+	}
+	echo '<th class="num">Order clicks</th><th class="num">Calls</th><th class="num">Directions</th><th>What we did</th></tr></thead><tbody>';
+	for ( $d = $to; $d >= $start; $d = bh_day_shift( $d, -1 ) ) {
+		$s  = $sales[ $d ] ?? null;
+		$w  = $web[ $d ] ?? array();
+		$ly = $sales[ bh_day_shift( $d, -7 ) ] ?? null;
+		$we = in_array( (int) wp_date( 'N', bh_day_ts( $d ) ), array( 6, 7 ), true ) ? ' class="bh-weekend"' : '';
+		$is_today = bh_now()->format( 'Y-m-d' ) === $d;
+		echo '<tr' . $we . '><td><a href="' . esc_url( bh_dash_day_url( $d ) ) . '">' . esc_html( wp_date( 'D, M j', bh_day_ts( $d ) ) ) . '</a>' . ( $is_today ? ' <span class="bh-muted">so far</span>' : '' ) . '</td>';
+		if ( $has_toast ) {
+			$net = $s ? (float) $s['net_sales'] : 0;
+			$ord = $s ? (int) $s['orders'] : 0;
+			$cmp = $ly ? bh_delta_html( $net, (float) $ly['net_sales'] ) : '';
+			printf(
+				'<td class="num">%s</td><td class="num">%s</td><td class="num">%s</td><td class="num">%s</td><td class="num">%s</td><td class="num">%s</td>',
+				esc_html( $s ? bh_money( $net ) : '—' ),
+				$s && $ly && ! $is_today ? wp_kses_post( str_replace( ' ' . ( $GLOBALS['bh_delta_vs'] ?? 'vs prior' ), '', $cmp ) ) : '',
+				esc_html( $s ? number_format( $ord ) : '—' ),
+				esc_html( $ord ? bh_money( $net / $ord ) : '—' ),
+				esc_html( $s ? number_format( (int) $s['online_orders'] ) : '—' ),
+				esc_html( $s && (float) $s['catering_sales'] ? bh_money( $s['catering_sales'] ) : '—' )
+			);
+		}
+		printf(
+			'<td class="num">%s</td><td class="num">%s</td><td class="num">%s</td><td class="bh-daily__note">%s</td></tr>',
+			esc_html( number_format( $w['order'] ?? 0 ) ),
+			esc_html( number_format( $w['call'] ?? 0 ) ),
+			esc_html( number_format( $w['directions'] ?? 0 ) ),
+			isset( $notes[ $d ] ) ? esc_html( $notes[ $d ] ) : '<a class="bh-muted" href="' . esc_url( bh_dash_day_url( $d ) ) . '#bh-day">+ add</a>'
+		);
+	}
+	echo '</tbody></table>';
+	if ( $start > $from ) {
+		echo '<p class="bh-muted">Showing the latest ' . (int) $cap . ' days. Pick a date above to see any earlier day.</p>';
+	}
+	echo '</div>';
 }
 
 /* -------------------------------------------------------------- Website */

@@ -77,3 +77,16 @@
 .bh-pill--booked, .bh-pill--completed { background: #e6f4ea; color: #00592e; }
 .bh-pill--lost { background: #f6e7e7; color: #8a1f1f; }
 .bh-meta th { width: 220px; }
+
+/* Day picker + day-by-day */
+.bh-daypick { display: inline-flex; align-items: center; gap: 6px; }
+.bh-daypick input[type=date] { min-height: 32px; }
+.bh-daypick__step { display: inline-grid; place-items: center; width: 30px; height: 32px; border: 1px solid #c3c4c7; border-radius: 6px; background: #fff; text-decoration: none; color: var(--bh-ink); font-size: 18px; line-height: 1; }
+.bh-card--scroll { overflow-x: auto; }
+.bh-daily td, .bh-daily th { white-space: nowrap; }
+.bh-daily .bh-daily__note { white-space: normal; min-width: 220px; max-width: 360px; }
+.bh-daily tr.bh-weekend td { background: #fafafa; }
+.bh-daily .bh-delta { font-size: 12px; }
+.bh-daynote textarea { margin-top: 4px; }
+.bh-hit { cursor: pointer; }
+.bh-hit:hover { fill: rgba(0,0,0,.04); }
